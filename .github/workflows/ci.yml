@@ -25,6 +25,13 @@ jobs:
       - run: dart pub publish --dry-run
         working-directory: packages/flutter_linkme_sdk_windows
       - run: flutter analyze
+      - uses: actions/setup-node@v7.0.0
+        with:
+          node-version: "24"
+      - name: Chrome lifecycle and abort checks
+        run: node tool/test_web_lifecycle.mjs
+      - name: Chrome WebAssembly lifecycle checks
+        run: node tool/test_web_lifecycle.mjs --wasm
       - run: flutter pub get
         working-directory: example
       - run: flutter build web --no-pub
@@ -36,6 +43,9 @@ jobs:
           flutter config --jdk-dir "$JAVA_HOME_17_X64"
           flutter build apk --debug --no-pub
         working-directory: example
+      - name: Android native channel lifecycle adapter
+        run: ./gradlew :flutter_linkme_sdk:testDebugUnitTest :flutter_linkme_sdk:lintDebug --no-daemon
+        working-directory: example/android
 
   native-consumer:
     name: Clean SwiftPM consumer (iOS and macOS)
@@ -51,6 +61,8 @@ jobs:
           cache: true
       - name: Enable Swift Package Manager
         run: flutter config --enable-swift-package-manager
+      - name: Apple native channel lifecycle adapter
+        run: python3 tool/test_native_lifecycle.py
       - name: Stage package-name consumer
         shell: bash
         run: |
