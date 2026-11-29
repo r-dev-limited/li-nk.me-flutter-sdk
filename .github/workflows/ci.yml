@@ -44,7 +44,7 @@ jobs:
           flutter build apk --debug --no-pub
         working-directory: example
       - name: Android native channel lifecycle adapter
-        run: ./gradlew :flutter_linkme_sdk:testDebugUnitTest :flutter_linkme_sdk:lintDebug --no-daemon
+        run: ./gradlew :flutter_linkme_sdk:testDebugUnitTest :flutter_linkme_sdk:lintDebug --no-daemon --stacktrace
         working-directory: example/android
 
   native-consumer:
