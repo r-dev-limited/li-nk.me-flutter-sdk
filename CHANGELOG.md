@@ -2,25 +2,13 @@
 
 All notable changes to the LinkMe Flutter SDK.
 
-## Unreleased
+## 0.4.0 - 2026-11-30
 
-- Add optional native lifecycle V1 channels for Android/iOS/macOS with attachment ownership, final-queue generation guards, bounded once-only read completion and scoped disposal on detach. Reject unsupported stream contracts explicitly. Public Dart integration and updated native core pins remain pending.
-- Queue the latest preconfigure native URL/Intent within its plugin attachment instead of forwarding it into another unconfigured singleton context. Add Apple selector/core integration and Android reflection adapter tests with CI gates.
-
-- Add Web total HTTP deadlines through `requestTimeoutMs` (15000 ms by default), abort/close ownership, cancellation/disposal and stale app/identity guards. Preserve navigation listening after cancellation and reset user/CID context on reconfigure.
-- Guard ordered routing-stream delivery across reentrant lifecycle changes and paused subscriptions. Disposal closes the old stream; reconfigure requires new subscriptions.
-- Add controlled controller tests and Chrome HTTP checks for JavaScript/WebAssembly, with the existing 75% coverage gate retained. Native channel lifecycle forwarding remains unimplemented; native cancellation/disposal explicitly report unsupported.
-
-- Preserve optional `navigationAllowed` and suppress routing callbacks/browser launches when false. Accept campaign-only inferred receipts without exposing a CID or private route.
-
-- Native forwarding uses optional fields; install native SDK builds containing the metadata to receive it on Android/iOS/macOS. Published core dependencies have not been updated yet.
-- Preserve additive claim ID, method, confidence, attribution status, payload contract version, and claim policy version in routing payloads.
-
-- Enable SwiftPM explicitly for the example and replace its obsolete iOS template test with native configuration, validation, and attribution-event bridge tests.
-- Correct the README to use the public instance-based `LinkMe()` API.
-
-- Upgrade the platform interface constraint to 2.1.8 and web bindings to 1.1.2; refresh example dependencies, including Cupertino Icons 2.0.0.
-- Align FVM and CI with Flutter 3.47.1 and the example with Dart 3.13+, iOS 15+, and macOS 12+. Upgrade Android tooling to AGP 8.13.2 and Kotlin 2.3.21 using the compilerOptions DSL.
+- Removes the Flutter plugin's CocoaPods podspec. iOS and macOS integrations now use Swift Package Manager and require Flutter 3.44 or newer with SwiftPM enabled.
+- Pins the iOS and macOS bridges to LinkMeKit 0.3.0.
+- Adds cancellable request deadlines, configuration and identity guards, and ordered routing delivery for Flutter Web.
+- Adds guarded native lifecycle adapter primitives and regression coverage for Android, iOS and macOS.
+- Preserves claim metadata and suppresses navigation for inferred claims that do not authorize routing.
 
 ## 0.3.4
 

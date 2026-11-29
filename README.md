@@ -16,7 +16,7 @@ Cross-platform deep linking, deferred deep linking, and attribution for Flutter 
 
 - A LinkMe app configured with your iOS bundle ID and Android package name
 - API keys (`appId` and `appKey`) from **App Settings > API Keys**
-- Flutter 3.44+ (Swift Package Manager is enabled by default)
+- Flutter 3.44+ with Swift Package Manager enabled (it is on by default)
 
 ### 2. Install
 
@@ -28,7 +28,7 @@ Or add manually to `pubspec.yaml`:
 
 ```yaml
 dependencies:
-  flutter_linkme_sdk: ^0.3.4
+  flutter_linkme_sdk: ^0.4.0
 ```
 
 ### 3. Configure native platforms
@@ -62,23 +62,20 @@ Add a custom URL scheme in `Info.plist` (`CFBundleURLSchemes`): `yourapp`
 ```
 
 **macOS** — The plugin uses Swift Package Manager and registers Flutter's
-`FlutterAppLifecycleDelegate` hook. LinkMeKit 0.2.16 handles custom-scheme URLs
+`FlutterAppLifecycleDelegate` hook. LinkMeKit 0.3.0 handles custom-scheme URLs
 on macOS through `handleOpenURLs(_:)`; keep the generated Flutter SPM
 integration enabled for the `macos` target and configure the app's URL Types.
 
 ### 4. Initialize and handle links
 
 ```dart
-import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_linkme_sdk/flutter_linkme_sdk.dart';
-
-final linkMe = LinkMe();
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
 
-  await linkMe.configure(
+  await LinkMe.shared.configure(
     const LinkMeConfig(
       appId: String.fromEnvironment('LINKME_APP_ID'),
       appKey: String.fromEnvironment('LINKME_APP_KEY'),
@@ -86,10 +83,10 @@ Future<void> main() async {
   );
 
   // Cold-start link
-  final initial = await linkMe.getInitialLink();
+  final initial = await LinkMe.shared.getInitialLink();
 
   // Deferred deep link (first install)
-  final deferred = initial ?? await linkMe.claimDeferredIfAvailable();
+  final deferred = initial ?? await LinkMe.shared.claimDeferredIfAvailable();
 
   runApp(App(initialPayload: initial, deferredPayload: deferred));
 }
@@ -110,7 +107,7 @@ class _AppState extends State<App> {
   void initState() {
     super.initState();
     // Live links while app is running
-    _sub = linkMe.onLink.listen(routeUser);
+    _sub = LinkMe.shared.onLink.listen(routeUser);
   }
 
   @override
@@ -143,21 +140,17 @@ Enable **Pasteboard for Deferred Links** in App Settings for deterministic iOS a
 
 Flutter discovers the plugin's Swift packages from `ios/flutter_linkme_sdk/Package.swift` and
 `macos/flutter_linkme_sdk/Package.swift`. Flutter 3.44+ generates the `FlutterFramework`
-package sibling automatically, and the plugin resolves LinkMeKit 0.2.16 from its repository-root
-Swift package. SwiftPM is the recommended integration for `flutter_linkme_sdk` 0.3.4. The bundled
-example enables it explicitly in its `pubspec.yaml`, so local global Flutter settings
-cannot silently switch the native dependency resolver to CocoaPods.
-
-Projects that intentionally disable SwiftPM can use the plugin's CocoaPods integration once the
-LinkMeKit 0.2.16 spec is available on trunk. Until then, CocoaPods users can consume the iOS SDK
-0.2.16 directly from its Git tag as documented in the [iOS SDK README](https://github.com/r-dev-limited/li-nk.me-ios-sdk/tree/v0.2.16).
+package sibling automatically, and the plugin resolves LinkMeKit 0.3.0 from its repository-root
+Swift package. LinkMeKit and this Flutter plugin use Swift Package Manager only. The bundled
+example enables it explicitly in `pubspec.yaml`; keep SwiftPM enabled in consuming projects.
+The Flutter plugin no longer ships a CocoaPods podspec from version 0.4.0.
 
 ### Forced web redirects
 
 If a payload contains `forceRedirectWeb: true` and a non-empty `webFallbackUrl`, the SDK opens the external browser automatically and does not deliver that payload to `getInitialLink()`, `claimDeferredIfAvailable()`, or `onLink`.
 
 `setUserId(null)` clears identity on Web, React Native, Android 0.2.14, and
-LinkMeKit 0.2.16 through the Flutter bridges. Keep those native versions aligned
+LinkMeKit 0.3.0 through the Flutter bridges. Keep those native versions aligned
 when relying on Flutter native logout clearing.
 
 ## API reference
@@ -248,7 +241,8 @@ Enabled matching requires a unique exact IP/UA candidate within 30 minutes.
 Explicit CID and Play referrer claims use the deterministic 72-hour token window,
 subject to link expiry and current app/link/domain policy.
 
-Native metadata forwarding also requires updated native core artifacts; this worktree has not published or selected those releases.
+Version 0.4.0 pins LinkMeKit 0.3.0 and Android SDK 0.2.14 for native metadata
+forwarding.
 
 
 Fingerprint matches return campaign/claim metadata with `navigationAllowed: false`.
@@ -311,8 +305,8 @@ lifecycle V1 channel methods with engine ownership, generation checks, bounded
 pending reads and disposal on detach. The public Dart facade does not yet discover
 or call these methods: its native `cancelPendingRequests()` and `dispose()` still
 raise `UnsupportedError`, and its deadline field is not forwarded by the legacy
-path. Existing published core pins remain unchanged. A source consumer build
-establishes compilation, not full native lifecycle support.
+path. The 0.4.0 package pins LinkMeKit 0.3.0 and Android SDK 0.2.14. A source
+consumer build establishes compilation, not full native lifecycle support.
 
 On macOS, `python3 tool/test_native_lifecycle.py` exercises the actual shared Apple
 adapter through Objective-C fixture selectors and checks iOS/macOS source parity.
