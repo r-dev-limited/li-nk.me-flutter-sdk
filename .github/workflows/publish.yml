@@ -3,7 +3,7 @@ name: Publish to pub.dev
 on:
   push:
     tags:
-      - "v[0-9]+.[0-9]+.[0-9]+*"
+      - "v*"
 
 jobs:
   test:
@@ -16,6 +16,12 @@ jobs:
           flutter-version: '3.47.1'
           channel: stable
           cache: true
+      - name: Verify tag matches package version
+        shell: bash
+        run: |
+          expected="${GITHUB_REF_NAME#v}"
+          package_version="$(sed -n 's/^version: *//p' pubspec.yaml | cut -d+ -f1)"
+          test -n "$expected" && test "$package_version" = "$expected"
       - run: flutter pub get
       - run: flutter test --coverage
       - run: dart run tool/check_lcov.dart
