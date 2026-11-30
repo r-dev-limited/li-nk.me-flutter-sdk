@@ -39,8 +39,8 @@ jobs:
 
   native-consumer:
     name: Clean SwiftPM consumer (iOS and macOS)
-    # LinkMeKit 0.2.16 is validated with the Xcode 26.x toolchain on macos-26.
-    runs-on: macos-26
+    # LinkMeKit 0.2.16 is validated with the Xcode 26.x toolchain on macos-15.
+    runs-on: macos-15
     timeout-minutes: 35
     steps:
       - uses: actions/checkout@v7.0.1
