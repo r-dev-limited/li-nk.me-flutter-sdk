@@ -25,6 +25,13 @@ jobs:
       - run: dart pub publish --dry-run
         working-directory: packages/flutter_linkme_sdk_windows
       - run: flutter analyze
+      - uses: actions/setup-node@v7.0.0
+        with:
+          node-version: "24"
+      - name: Chrome lifecycle and abort checks
+        run: node tool/test_web_lifecycle.mjs
+      - name: Chrome WebAssembly lifecycle checks
+        run: node tool/test_web_lifecycle.mjs --wasm
       - run: flutter pub get
         working-directory: example
       - run: flutter build web --no-pub
@@ -36,11 +43,17 @@ jobs:
           flutter config --jdk-dir "$JAVA_HOME_17_X64"
           flutter build apk --debug --no-pub
         working-directory: example
+      - name: Android native channel lifecycle adapter
+        run: |
+          export JAVA_HOME="$JAVA_HOME_17_X64"
+          export PATH="$JAVA_HOME/bin:$PATH"
+          ./gradlew :flutter_linkme_sdk:testDebugUnitTest :flutter_linkme_sdk:lintDebug --no-daemon --stacktrace
+        working-directory: example/android
 
   native-consumer:
     name: Clean SwiftPM consumer (iOS and macOS)
-    # LinkMeKit 0.2.16 is validated with the Xcode 26.x toolchain on macos-15.
-    runs-on: macos-15
+    # LinkMeKit 0.3.0 is validated with the Xcode 26.x toolchain on macos-26.
+    runs-on: macos-26
     timeout-minutes: 35
     steps:
       - uses: actions/checkout@v7.0.1
@@ -51,6 +64,8 @@ jobs:
           cache: true
       - name: Enable Swift Package Manager
         run: flutter config --enable-swift-package-manager
+      - name: Apple native channel lifecycle adapter
+        run: python3 tool/test_native_lifecycle.py
       - name: Stage package-name consumer
         shell: bash
         run: |
@@ -63,8 +78,8 @@ jobs:
             ./ "$consumer_root/flutter_linkme_sdk/"
           rsync -a --delete \
             --exclude='.git' --exclude='.dart_tool' --exclude='build' \
-            --exclude='ios/Pods' --exclude='ios/Flutter/ephemeral' \
-            --exclude='macos/Pods' --exclude='macos/Flutter/ephemeral' \
+            --exclude='ios/Flutter/ephemeral' \
+            --exclude='macos/Flutter/ephemeral' \
             --exclude='android/.gradle' \
             example/ "$consumer_root/example/"
           sed -i '' 's|path: \.\./|path: ../flutter_linkme_sdk|' \
