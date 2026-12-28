@@ -7,6 +7,7 @@ public class FlutterLinkmeSdkPlugin: NSObject, FlutterPlugin, FlutterStreamHandl
   private var eventSink: FlutterEventSink?
   private var unsubscribe: (() -> Void)?
   private var legacyConfigured = false
+  private var scopedForPaste = false
   private var pendingURL: URL?
   private lazy var lifecycle = NativeLifecycleBridge(core: LinkMe.shared as AnyObject as? NSObject)
 
@@ -31,12 +32,37 @@ public class FlutterLinkmeSdkPlugin: NSObject, FlutterPlugin, FlutterStreamHandl
   }
 
   public func handle(_ call: FlutterMethodCall, result: @escaping FlutterResult) {
-    if call.method == "lifecycleVersion" { result(lifecycle.version()); return }
+    if call.method == "configureInstall" || call.method == "recoverAccount" ||
+       (call.method == "handlePastedLink" && (call.arguments as? String)?.count == 40) {
+      let configure = call.method == "configureInstall"
+      let selector = NSSelectorFromString(configure ? "configureInstall:" : "recoverInstallReference:")
+      let core = LinkMe.shared as NSObject
+      guard core.responds(to:selector) else { result(false); return }
+      let args: NSDictionary
+      if configure, let config = call.arguments as? NSDictionary {
+        args = config
+      } else if call.method == "recoverAccount", let details = call.arguments as? NSDictionary,
+                let ref = details["reference"] as? String {
+        args = ["reference": ref, "method": "account", "crossDevice": details["crossDevice"] as? Bool == true]
+      } else if let ref = call.arguments as? String {
+        args = ["reference":ref,"method":call.method == "recoverAccount" ? "account" : "code"]
+      } else { result(false); return }
+      result((core.perform(selector,with:args)?.takeUnretainedValue() as? NSNumber)?.boolValue ?? false)
+      return
+    }
+    if call.method == "lifecycleVersion"  { result(lifecycle.version()); return }
     if call.method == "lifecycle" || call.method == "lifecycleRead" {
       guard let args = call.arguments as? NSDictionary else {
         result(FlutterError(code: "invalid_args", message: "Lifecycle arguments are required", details: nil)); return
       }
-      if call.method == "lifecycleRead" { lifecycle.read(args) { result($0) } }
+      if call.method == "lifecycleRead" {
+        // Never call a legacy core that might inspect the clipboard.
+        if args["action"] as? String == "claimDeferredIfAvailable" {
+          result(FlutterError(code: "unsupported", message: "Use an explicit paste on iOS", details: nil))
+          return
+        }
+        lifecycle.read(args) { result($0) }
+      }
       else {
         let reply = lifecycle.control(args)
         if reply["ok"] as? Bool == true {
@@ -66,19 +92,18 @@ public class FlutterLinkmeSdkPlugin: NSObject, FlutterPlugin, FlutterStreamHandl
         result(FlutterError(code: "invalid_args", message: "Invalid baseUrl", details: nil))
         return
       }
-      // Note: enablePasteboard is now controlled from the Portal (deprecated in SDK config)
-      // The native iOS SDK automatically checks pasteboard on claimDeferredIfAvailable
       let config = LinkMe.Config(
         baseUrl: baseUrl,
         appId: args["appId"] as? String,
         appKey: args["appKey"] as? String,
-        enablePasteboard: false, // Ignored - pasteboard is now portal-controlled
+        enablePasteboard: false,
         sendDeviceInfo: args["sendDeviceInfo"] as? Bool ?? true,
         includeVendorId: args["includeVendorId"] as? Bool ?? true,
         includeAdvertisingId: args["includeAdvertisingId"] as? Bool ?? false,
         debug: args["debug"] as? Bool ?? false
       )
       LinkMe.shared.configure(config: config)
+      scopedForPaste = config.appId?.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty == false
       legacyConfigured = true
       if let url = pendingURL { pendingURL = nil; LinkMe.shared.handle(url: url) }
       // Keep Flutter behavior aligned with Android bridge: process links
@@ -92,11 +117,15 @@ public class FlutterLinkmeSdkPlugin: NSObject, FlutterPlugin, FlutterStreamHandl
         }
       }
     case "claimDeferredIfAvailable":
-      LinkMe.shared.claimDeferredIfAvailable { payload in
-        DispatchQueue.main.async {
-          result(self.dictionary(from: payload))
-        }
-      }
+      result(nil)
+    case "handlePastedLink":
+      // Use the existing direct-claim path even with the pinned pre-paste API core.
+      guard legacyConfigured, scopedForPaste, !lifecycle.isActive,
+        let cid = call.arguments as? String, (8...64).contains(cid.utf8.count),
+        cid.allSatisfy({ $0.isASCII && $0.isHexDigit }),
+        let url = URL(string: "https://li-nk.me/?cid=\(cid)")
+      else { result(false); return }
+      result(LinkMe.shared.handle(url: url))
     case "setUserId":
       guard let args = call.arguments as? [String: Any], args.keys.contains("userId") else {
         result(FlutterError(code: "invalid_args", message: "userId is required (or null to clear)", details: nil))

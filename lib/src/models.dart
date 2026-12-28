@@ -4,7 +4,7 @@ class LinkMeConfig {
     this.appId,
     this.appKey,
     @Deprecated(
-      'Pasteboard is now controlled from the Portal. This parameter is ignored.',
+      'Ignored. Pass user-submitted text to handlePastedLink instead.',
     )
     this.enablePasteboard = false,
     this.sendDeviceInfo = true,
@@ -18,8 +18,7 @@ class LinkMeConfig {
   final String? appId;
   final String? appKey;
 
-  /// @deprecated Pasteboard is now controlled from the Portal (App Settings → iOS).
-  /// The SDK automatically checks pasteboard on iOS. This parameter is ignored.
+  /// Retained for compatibility. The SDK never reads the clipboard.
   final bool enablePasteboard;
   final bool sendDeviceInfo;
   final bool includeVendorId;

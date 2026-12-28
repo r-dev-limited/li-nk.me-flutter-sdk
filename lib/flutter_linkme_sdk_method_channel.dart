@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 
 import 'flutter_linkme_sdk_platform_interface.dart';
@@ -23,7 +24,10 @@ class MethodChannelFlutterLinkmeSdk extends FlutterLinkmeSdkPlatform {
         .map<LinkMePayload?>((dynamic event) {
           return LinkMePayload.tryFromJson(event);
         })
-        .where((LinkMePayload? payload) => payload != null && payload.navigationAllowed != false)
+        .where(
+          (LinkMePayload? payload) =>
+              payload != null && payload.navigationAllowed != false,
+        )
         .cast<LinkMePayload>();
     return _cachedLinkStream!;
   }
@@ -44,11 +48,53 @@ class MethodChannelFlutterLinkmeSdk extends FlutterLinkmeSdkPlatform {
 
   @override
   Future<LinkMePayload?> claimDeferredIfAvailable() async {
+    // Older LinkMeKit versions read the clipboard even with the flag off.
+    if (defaultTargetPlatform == TargetPlatform.iOS) return null;
     final payload = await _methodChannel.invokeMapMethod<String, dynamic>(
       'claimDeferredIfAvailable',
     );
     final parsed = LinkMePayload.tryFromJson(payload);
     return parsed?.navigationAllowed == false ? null : parsed;
+  }
+
+  @override
+  Future<bool> configureInstall(Map<String, String> options) async =>
+      await _methodChannel.invokeMethod<bool>('configureInstall', options) ??
+      false;
+
+  @override
+  Future<bool> recoverAccount(
+    String reference, {
+    bool crossDevice = false,
+  }) async {
+    if (defaultTargetPlatform != TargetPlatform.iOS ||
+        !RegExp(r'^[a-f0-9]{48}$').hasMatch(reference)) {
+      return false;
+    }
+    return await _methodChannel.invokeMethod<bool>(
+          'recoverAccount',
+          crossDevice
+              ? {'reference': reference, 'crossDevice': true}
+              : reference,
+        ) ??
+        false;
+  }
+
+  @override
+  Future<bool> handlePastedLink(String text) async {
+    if (defaultTargetPlatform != TargetPlatform.iOS || text.length > 2048) {
+      return false;
+    }
+    final match = RegExp(
+      r'^linkme:cid=([a-fA-F0-9]{8,64})$',
+    ).firstMatch(text.trim());
+    if (match == null) return false;
+    // Only send the validated ID to the native plugin.
+    return await _methodChannel.invokeMethod<bool>(
+          'handlePastedLink',
+          match.group(1),
+        ) ??
+        false;
   }
 
   @override

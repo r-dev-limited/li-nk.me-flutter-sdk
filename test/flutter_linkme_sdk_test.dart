@@ -14,6 +14,19 @@ class MockFlutterLinkmeSdkPlatform
   final StreamController<LinkMePayload> _events =
       StreamController<LinkMePayload>.broadcast();
 
+  Map<String, String>? install;
+  @override
+  Future<bool> configureInstall(Map<String, String> options) async {
+    install = options;
+    return true;
+  }
+
+  @override
+  Future<bool> recoverAccount(
+    String reference, {
+    bool crossDevice = false,
+  }) async => false;
+
   bool configureCalled = false;
   bool setReadyCalled = false;
   bool cancellationCalled = false;
@@ -43,6 +56,10 @@ class MockFlutterLinkmeSdkPlatform
 
   @override
   Future<LinkMePayload?> claimDeferredIfAvailable() async => deferredPayload;
+
+  @override
+  Future<bool> handlePastedLink(String text) async =>
+      text == 'linkme:cid=abcdef12';
 
   @override
   Future<void> setUserId(String? userId) async {
@@ -89,6 +106,30 @@ class MockFlutterLinkmeSdkPlatform
 }
 
 void main() {
+  test(
+    'native install options preserve host consent without defaulting to fresh',
+    () async {
+      final mock = MockFlutterLinkmeSdkPlatform();
+      final client = LinkMe(platform: mock);
+      const config = LinkMeConfig(appId: 'app', appKey: 'key');
+      expect(await client.configureInstall(config, consent: 'unknown'), isTrue);
+      expect(mock.install?['lifecycle'], 'unknown');
+      expect(await client.configureInstall(config, consent: 'denied'), isTrue);
+      expect(mock.install?['consent'], 'denied');
+    },
+  );
+  test('both clients forward explicit paste submissions', () async {
+    final mock = MockFlutterLinkmeSdkPlatform();
+    expect(
+      await LinkMe(platform: mock).handlePastedLink('linkme:cid=abcdef12'),
+      isTrue,
+    );
+    expect(
+      await LinkMeClient(platform: mock).handlePastedLink('wrong'),
+      isFalse,
+    );
+  });
+
   test('metadata-only attribution retains its navigation prohibition', () {
     final payload = LinkMePayload.tryFromJson({
       'navigationAllowed': false,

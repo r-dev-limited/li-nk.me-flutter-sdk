@@ -37,6 +37,15 @@ abstract class FlutterLinkmeSdkPlatform extends PlatformInterface {
     );
   }
 
+  Future<bool> configureInstall(Map<String, String> options) async => false;
+
+  Future<bool> recoverAccount(
+    String reference, {
+    bool crossDevice = false,
+  }) async => false;
+
+  Future<bool> handlePastedLink(String text) async => false;
+
   Future<void> setUserId(String? userId) {
     throw UnimplementedError('setUserId() has not been implemented.');
   }
