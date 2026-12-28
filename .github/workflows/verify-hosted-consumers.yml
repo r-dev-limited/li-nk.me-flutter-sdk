@@ -21,9 +21,16 @@ jobs:
       APP_SDK_VERSION: ${{ inputs.app_sdk_version }}
     steps:
       - uses: actions/checkout@v7.0.1
+      - name: Ensure Flutter archive extraction is available
+        shell: pwsh
+        run: |
+          if (-not (Get-Command unzip -ErrorAction SilentlyContinue)) {
+            choco install unzip --yes --no-progress
+            if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          }
       - uses: subosito/flutter-action@v2.23.0
         with:
-          flutter-version: '3.47.1'
+          flutter-version: '3.50.2'
           channel: stable
           cache: true
       - name: Create clean hosted consumer
@@ -124,7 +131,7 @@ jobs:
       - uses: actions/checkout@v7.0.1
       - uses: subosito/flutter-action@v2.23.0
         with:
-          flutter-version: '3.47.1'
+          flutter-version: '3.50.2'
           channel: stable
           cache: true
       - name: Enable Swift Package Manager

@@ -12,7 +12,7 @@ jobs:
       - uses: actions/checkout@v7.0.1
       - uses: subosito/flutter-action@v2.23.0
         with:
-          flutter-version: '3.47.1'
+          flutter-version: '3.50.2'
           channel: stable
           cache: true
       - run: flutter pub get
@@ -52,14 +52,14 @@ jobs:
 
   native-consumer:
     name: Clean SwiftPM consumer (iOS and macOS)
-    # LinkMeKit 0.3.0 is validated with the Xcode 26.x toolchain on macos-26.
+    # LinkMeKit 0.4.0 is validated with the Xcode 26.x toolchain on macos-26.
     runs-on: macos-26
     timeout-minutes: 35
     steps:
       - uses: actions/checkout@v7.0.1
       - uses: subosito/flutter-action@v2.23.0
         with:
-          flutter-version: '3.47.1'
+          flutter-version: '3.50.2'
           channel: stable
           cache: true
       - name: Enable Swift Package Manager
@@ -124,9 +124,16 @@ jobs:
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@v7.0.1
+      - name: Ensure Flutter archive extraction is available
+        shell: pwsh
+        run: |
+          if (-not (Get-Command unzip -ErrorAction SilentlyContinue)) {
+            choco install unzip --yes --no-progress
+            if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          }
       - uses: subosito/flutter-action@v2.23.0
         with:
-          flutter-version: '3.47.1'
+          flutter-version: '3.50.2'
           channel: stable
           cache: true
       - run: ./tool/verify_windows_consumer.ps1

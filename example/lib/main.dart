@@ -1,5 +1,8 @@
 import 'dart:async';
 
+import 'package:flutter/foundation.dart';
+// Keep the example compatible with Flutter 3.44.
+// ignore: deprecated_member_use
 import 'package:flutter/material.dart';
 import 'package:flutter_linkme_sdk/flutter_linkme_sdk.dart';
 
@@ -33,23 +36,19 @@ class _MyAppState extends State<MyApp> {
   Future<void> _bootstrap() async {
     const baseUrl = String.fromEnvironment(
       'LINKME_BASE_URL',
-      defaultValue: 'https://e0qcsxfc.li-nk.me',
+      defaultValue: 'https://li-nk.me',
     );
-    const appId = String.fromEnvironment(
-      'LINKME_APP_ID',
-      defaultValue: 'e0qcsxfc',
-    );
-    const appKey = String.fromEnvironment(
-      'LINKME_APP_KEY',
-      defaultValue: 'ak_nMqCl4QwFSVvjC5VrrAvTH0ziWH06WLhua6EtCvFO6o',
-    );
+    const appId = String.fromEnvironment('LINKME_APP_ID');
+    const appKey = String.fromEnvironment('LINKME_APP_KEY');
 
     await _linkMe.configure(
       const LinkMeConfig(
         baseUrl: baseUrl,
         appId: appId,
         appKey: appKey,
-        debug: true,
+        sendDeviceInfo: false,
+        includeVendorId: false,
+        debug: false,
       ),
     );
     await _linkMe.setReady();
@@ -106,13 +105,28 @@ class _MyAppState extends State<MyApp> {
                 child: _buildPayloadInfo('Latest payload', displayPayload),
               ),
               const SizedBox(height: 16),
-              Semantics(
-                identifier: 'button-claim-deferred',
-                child: ElevatedButton(
-                  onPressed: _claimDeferred,
-                  child: const Text('Claim Deferred'),
+              if (!kIsWeb && defaultTargetPlatform == TargetPlatform.iOS)
+                TextField(
+                  decoration: const InputDecoration(
+                    labelText: 'Paste invite and press Done',
+                  ),
+                  autocorrect: false,
+                  enableSuggestions: false,
+                  onSubmitted: (text) async {
+                    final accepted = await _linkMe.handlePastedLink(text);
+                    if (mounted && !accepted) {
+                      setState(() => _status = 'Invalid invite');
+                    }
+                  },
+                )
+              else
+                Semantics(
+                  identifier: 'button-claim-deferred',
+                  child: ElevatedButton(
+                    onPressed: _claimDeferred,
+                    child: const Text('Claim Deferred'),
+                  ),
                 ),
-              ),
             ],
           ),
         ),
@@ -173,7 +187,9 @@ class _MyAppState extends State<MyApp> {
                             children: [
                               Text(
                                 '${e.key}: ',
-                                style: const TextStyle(fontWeight: FontWeight.w600),
+                                style: const TextStyle(
+                                  fontWeight: FontWeight.w600,
+                                ),
                               ),
                               Expanded(child: Text(e.value.toString())),
                             ],

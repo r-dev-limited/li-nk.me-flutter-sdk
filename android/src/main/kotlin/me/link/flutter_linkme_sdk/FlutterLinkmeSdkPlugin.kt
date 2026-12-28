@@ -65,6 +65,19 @@ class FlutterLinkmeSdkPlugin :
     }
 
     override fun onMethodCall(call: MethodCall, result: MethodChannel.Result) {
+        if (call.method == "configureInstall") {
+            val args = call.arguments as? Map<*, *>
+            val context = applicationContext
+            if (context == null || args == null || args.any { it.key !is String || it.value !is String }) {
+                result.success(false); return
+            }
+            result.success(runCatching {
+                Class.forName("me.link.sdk.LinkMeInstall")
+                    .getMethod("configure", Context::class.java, Map::class.java).invoke(null, context, args)
+                true
+            }.getOrDefault(false))
+            return
+        }
         if (call.method == "lifecycleVersion") { result.success(lifecycle?.version() ?: mapOf("contractVersion" to 0)); return }
         if (call.method == "lifecycle" || call.method == "lifecycleRead") {
             val bridge = lifecycle

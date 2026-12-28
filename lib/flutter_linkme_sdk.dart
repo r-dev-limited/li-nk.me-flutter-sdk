@@ -18,6 +18,37 @@ class LinkMe {
     return _platform.configure(config);
   }
 
+  /// Explicit host consent and onboarding classification. False indicates an older native core.
+  Future<bool> configureInstall(
+    LinkMeConfig config, {
+    required String consent,
+    String? ingestionKey,
+    String? environmentId,
+    String lifecycle = 'unknown',
+    String basis = 'host',
+  }) {
+    config.validate();
+    if (config.appId == null ||
+        !['unknown', 'granted', 'denied'].contains(consent)) {
+      throw ArgumentError(
+        'Install measurement requires an app and an explicit consent state',
+      );
+    }
+    return _platform.configureInstall({
+      'baseUrl': config.baseUrl ?? 'https://li-nk.me',
+      'appId': config.appId!,
+      if (config.appKey != null) 'appKey': config.appKey!,
+      'ingestionKey': ?ingestionKey,
+      'environmentId': ?environmentId,
+      'consent': consent,
+      'lifecycle': lifecycle,
+      'basis': basis,
+    });
+  }
+
+  Future<bool> recoverAccount(String reference, {bool crossDevice = false}) =>
+      _platform.recoverAccount(reference, crossDevice: crossDevice);
+
   Future<LinkMePayload?> getInitialLink() {
     return _platform.getInitialLink();
   }
@@ -25,6 +56,11 @@ class LinkMe {
   Future<LinkMePayload?> claimDeferredIfAvailable() {
     return _platform.claimDeferredIfAvailable();
   }
+
+  /// iOS only. Pass text submitted by the user. True means dispatched.
+  /// Listen to onLink for the resolved destination.
+  Future<bool> handlePastedLink(String text) =>
+      _platform.handlePastedLink(text);
 
   Future<void> setUserId(String? userId) {
     return _platform.setUserId(userId);
@@ -65,6 +101,37 @@ class LinkMeClient {
     return _platform.configure(config);
   }
 
+  /// Explicit host consent and onboarding classification. False indicates an older native core.
+  Future<bool> configureInstall(
+    LinkMeConfig config, {
+    required String consent,
+    String? ingestionKey,
+    String? environmentId,
+    String lifecycle = 'unknown',
+    String basis = 'host',
+  }) {
+    config.validate();
+    if (config.appId == null ||
+        !['unknown', 'granted', 'denied'].contains(consent)) {
+      throw ArgumentError(
+        'Install measurement requires an app and an explicit consent state',
+      );
+    }
+    return _platform.configureInstall({
+      'baseUrl': config.baseUrl ?? 'https://li-nk.me',
+      'appId': config.appId!,
+      if (config.appKey != null) 'appKey': config.appKey!,
+      'ingestionKey': ?ingestionKey,
+      'environmentId': ?environmentId,
+      'consent': consent,
+      'lifecycle': lifecycle,
+      'basis': basis,
+    });
+  }
+
+  Future<bool> recoverAccount(String reference, {bool crossDevice = false}) =>
+      _platform.recoverAccount(reference, crossDevice: crossDevice);
+
   Future<LinkMePayload?> getInitialLink() {
     return _platform.getInitialLink();
   }
@@ -72,6 +139,11 @@ class LinkMeClient {
   Future<LinkMePayload?> claimDeferredIfAvailable() {
     return _platform.claimDeferredIfAvailable();
   }
+
+  /// iOS only. Pass text submitted by the user. True means dispatched.
+  /// Listen to onLink for the resolved destination.
+  Future<bool> handlePastedLink(String text) =>
+      _platform.handlePastedLink(text);
 
   Future<void> setUserId(String? userId) {
     return _platform.setUserId(userId);

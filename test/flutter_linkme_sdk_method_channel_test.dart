@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:flutter_linkme_sdk/flutter_linkme_sdk_method_channel.dart';
@@ -27,6 +28,9 @@ void main() {
           lastCall = methodCall;
           calls.add(methodCall);
           switch (methodCall.method) {
+            case 'recoverAccount':
+            case 'handlePastedLink':
+              return true;
             case 'configure':
               return null;
             case 'getInitialLink':
@@ -80,6 +84,36 @@ void main() {
       expect(calls, isEmpty);
     },
   );
+
+  test(
+    'iOS skips implicit claims and forwards only a submitted invite ID',
+    () async {
+      debugDefaultTargetPlatformOverride = TargetPlatform.iOS;
+      addTearDown(() => debugDefaultTargetPlatformOverride = null);
+      expect(await platform.claimDeferredIfAvailable(), isNull);
+      expect(await platform.handlePastedLink('private text'), isFalse);
+      expect(
+        await platform.handlePastedLink('linkme:cid=abcdef12 extra'),
+        isFalse,
+      );
+      expect(calls, isEmpty);
+      expect(await platform.handlePastedLink(' linkme:cid=abcdef12 '), isTrue);
+      expect(calls.single.method, 'handlePastedLink');
+      expect(calls.single.arguments, 'abcdef12');
+    },
+  );
+
+  test('only explicit cross-device account recoveries set the flag', () async {
+    debugDefaultTargetPlatformOverride = TargetPlatform.iOS;
+    addTearDown(() => debugDefaultTargetPlatformOverride = null);
+    final ref = 'a' * 48;
+    expect(await platform.recoverAccount('invalid'), isFalse);
+    expect(calls, isEmpty);
+    expect(await platform.recoverAccount(ref), isTrue);
+    expect(lastCall?.arguments, ref);
+    expect(await platform.recoverAccount(ref, crossDevice: true), isTrue);
+    expect(lastCall?.arguments, {'reference': ref, 'crossDevice': true});
+  });
 
   test('configure forwards arguments', () async {
     const config = LinkMeConfig(baseUrl: 'https://example.com');

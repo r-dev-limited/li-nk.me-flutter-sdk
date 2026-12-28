@@ -2,6 +2,11 @@
 
 All notable changes to the LinkMe Flutter SDK.
 
+## 0.5.0 - 2026-12-28
+
+- iOS no longer reads or clears the clipboard on launch. Offer an explicit invite action or verified account recovery. Android retains Play Install Referrer support.
+- Integrate LinkMeKit 0.4.0 and LinkMe Android 0.3.0. First-open measurement requires compatible Edge support and an explicit consent state.
+
 ## 0.4.0 - 2026-11-30
 
 - Removes the Flutter plugin's CocoaPods podspec. iOS and macOS integrations now use Swift Package Manager and require Flutter 3.44 or newer with SwiftPM enabled.

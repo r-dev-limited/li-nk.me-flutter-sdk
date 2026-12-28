@@ -2,9 +2,9 @@
 
 Demonstrates how to use the flutter_linkme_sdk plugin.
 
-Use Flutter 3.47.1 (Dart 3.13+) for this example. The SDK itself continues to
+Use Flutter 3.50.2 stable (Dart 3.14.2) for this example. The SDK itself continues to
 support Flutter 3.44+. The example targets iOS 15+ and macOS 12+, matching
-Flutter 3.47. Swift Package Manager is enabled in the example pubspec.
+Flutter 3.50. Swift Package Manager is enabled in the example pubspec.
 
 ## Deep-link setup in this example
 
